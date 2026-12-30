@@ -35,6 +35,11 @@ screen = pygame.display.set_mode((1800,1000))
 player_x=400
 player_y=300
 player_speed=0.5
+player_velocity_x=0.0
+player_velocity_y=0.0
+player_acceleration=0.005
+player_drag=0.992
+player_max_speed=2.5
 
 #endregion
 
@@ -48,21 +53,30 @@ player_speed=0.5
     #region Movement
 def move_player():
     global player_x,player_y
+    global player_velocity_x,player_velocity_y
 
     keys = pygame.key.get_pressed()
 
     if keys[pygame.K_w]:
-        player_y -= player_speed
+        player_velocity_y -= player_acceleration
 
     if keys[pygame.K_s]:
-        player_y += player_speed
+        player_velocity_y += player_acceleration
 
     if keys[pygame.K_a]:
-        player_x -= player_speed
+        player_velocity_x -= player_acceleration
 
     if keys[pygame.K_d]:
-        player_x += player_speed
-
+        player_velocity_x += player_acceleration
+    #water resistance
+    player_velocity_x *= player_drag
+    player_velocity_y *= player_drag
+    #max speed limit
+    player_velocity_x = max(-player_max_speed,min(player_max_speed,player_velocity_x))
+    player_velocity_y = max(-player_max_speed,min(player_max_speed,player_velocity_y))
+    #update player pos
+    player_x += player_velocity_x
+    player_y += player_velocity_y
 #8. GROUPER FUNCTIONS
 
 
