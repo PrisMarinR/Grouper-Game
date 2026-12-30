@@ -9,3 +9,18 @@ Example:
 use 1, files-> Git
 use 2, package all files saved 
 use 3, throws all saved over (once per hr)
+
+Part 8: Your Pygame cheat sheet
+Keep this nearby while coding!
+Command	What it does
+pygame.init()	            Starts Pygame
+pygame.quit()	            Closes Pygame
+pygame.display.set_mode()	Creates a window
+pygame.display.update()	    Refreshes the screen
+screen.fill()	            Colours the background
+pygame.draw.rect()	        Draws a rectangle
+pygame.draw.circle()	    Draws a circle
+pygame.key.get_pressed()	Checks held keys
+pygame.event.get()	        Gets game events
+pygame.time.Clock()	        Creates a game clock
+clock.tick(60)	            Limits game speed to 60 FPS
