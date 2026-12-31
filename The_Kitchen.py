@@ -33,13 +33,15 @@ player_y=300
 player_speed=0.5
 player_velocity_x=0.0
 player_velocity_y=0.0
-player_acceleration=0.003
-player_drag=0.9963
-player_max_speed=3
+player_acceleration=0.15
+player_drag=0.98
+player_brake_drag=0.9
+player_max_speed=20
 player_angle=90
 player_target_angle=90
-player_turn_speed=0.08
-player_float_threshold=0.15
+player_turn_speed=0.03
+player_brake_turn_speed=0.1
+player_float_threshold=3
 #endregion
 
 #5. GROUPER VRIABLES
@@ -59,19 +61,15 @@ def move_player():
     input_x=0
     input_y=0
     if keys[pygame.K_w]:
-        player_velocity_y -= player_acceleration
         input_y -= 1
 
     if keys[pygame.K_s]:
-        player_velocity_y += player_acceleration
         input_y += 1
 
     if keys[pygame.K_a]:
-        player_velocity_x -= player_acceleration
         input_x -= 1
         
     if keys[pygame.K_d]:
-        player_velocity_x += player_acceleration
         input_x += 1
 
     input_length=math.hypot(input_x,input_y)
@@ -81,18 +79,23 @@ def move_player():
 
     if input_x != 0 or input_y != 0:
         player_target_angle = math.degrees(math.atan2(-input_y,input_x))%360
+    #acceleration
+    player_velocity_x += input_x * player_acceleration
+    player_velocity_y += input_y * player_acceleration
     #water resistance
-    player_velocity_x *= player_drag
-    player_velocity_y *= player_drag
+    if keys[pygame.K_SPACE]:
+        player_velocity_x *= player_brake_drag
+        player_velocity_y *= player_brake_drag
+    else:
+        player_velocity_x *= player_drag
+        player_velocity_y *= player_drag
     #max total speed
     total_speed=math.hypot(player_velocity_x,player_velocity_y)
 
     if total_speed>player_max_speed:
         player_velocity_x=(player_velocity_x/total_speed)*player_max_speed
         player_velocity_y=(player_velocity_y/total_speed)*player_max_speed
-    #max speed limit
-    player_velocity_x = max(-player_max_speed,min(player_max_speed,player_velocity_x))
-    player_velocity_y = max(-player_max_speed,min(player_max_speed,player_velocity_y))
+    
     #update player pos
     player_x += player_velocity_x
     player_y += player_velocity_y
@@ -103,7 +106,11 @@ def move_player():
 
     #smooothhh rotations
     angle_difference=(player_target_angle-player_angle+180)%360 -180
-    player_angle += angle_difference*player_turn_speed
+    if keys[pygame.K_SPACE]:
+        current_turn_speed = player_brake_turn_speed
+    else:
+        current_turn_speed = player_turn_speed
+    player_angle += angle_difference*current_turn_speed
 #8. GROUPER FUNCTIONS
 
 
@@ -129,6 +136,7 @@ def draw_game():
     pygame.display.update()
 
 #13.GAMELOOP
+clock=pygame.time.Clock()
 pygame.init()
 print("we did it boyz")
 running=True
@@ -148,4 +156,5 @@ while running:#this is the game loop everything must happen inside it :)
     #region drawing
     draw_game()
     #endregion
+    clock.tick(60)
 #14.CLEANUP
