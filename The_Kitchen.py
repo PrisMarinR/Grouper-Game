@@ -6,6 +6,7 @@
 #1. IMPORTS
 import pygame
 import math
+import random
 #2. GAME INITIALISATION
 
 
@@ -48,14 +49,24 @@ player_float_threshold=3
 
 
 #6. ENVIRONMENT VARIABLES
-
-
+cam_x=0
+cam_y=0
+cam_look_ahead=900
+cam_smoothing=0.05
+screen_height=900
+screen_length=1800
+world_height=screen_height*3
+world_length=screen_length*3
+rockz=[]
+seafloor=world_height-100
 #7. PLAYER FUNCTIONS
     #region Movement
 def move_player():
     global player_x,player_y
     global player_velocity_x,player_velocity_y
     global player_angle,player_target_angle
+    player_y=max(0,min(player_y,world_height))
+    player_x=max(0,min(player_x,world_length))
 
     keys = pygame.key.get_pressed()
     input_x=0
@@ -120,27 +131,75 @@ def move_player():
 #10.INTERACTION SYSTEM
 
 
-#11.CAMERA SYSTEM
+#11.ENVRIONMENT FUNCTION
+#Camera
+def camera():
+    global cam_x,cam_y
+    look_ahead_x=(player_velocity_x/player_max_speed)*cam_look_ahead
+    look_ahead_y=(player_velocity_y/player_max_speed)*cam_look_ahead
 
+    target_cam_x=player_x-(screen_length/2)+look_ahead_x
+    target_cam_y=player_y-(screen_height/2)+look_ahead_y
 
+    target_cam_x=max(0,min(target_cam_x,world_length-screen_length))
+    target_cam_y=max(0,min(target_cam_y,world_height-screen_height))
+
+    cam_x+=(target_cam_x-cam_x)*cam_smoothing
+    cam_y+=(target_cam_y-cam_y)*cam_smoothing
+
+#rock generation
+class rock:
+    def __init__(self,x):
+        global seafloor
+        self.x=x
+        self.radius=random.randint(8,24)
+        self.y=seafloor-self.radius
+        self.held=False
+        self.grabbable=True
+        self.velocity_x=0
+        self.velocity_y=0
+def generate_rocks():
+    global rockz
+    rock_x=100
+    while rock_x<world_length-100:
+        rockz.append(rock(rock_x))
+        rock_x += random.randint(120,300)
 #12.DRAWING AND RENDERING
 def draw_game():
     screen.fill((20,80,120))
+    #tesst markers
+    pygame.draw.circle(screen, (255,255,255),
+            (int(500-cam_x), int(500-cam_y)), 15)
+    
+    pygame.draw.circle(screen, (255,255,255),
+        (int(1500-cam_x), int(1000-cam_y)), 15)
+    
+    pygame.draw.circle(screen, (255,255,255),
+        (int(3000-cam_x), int(2000-cam_y)), 15)
+    #delete later
+
+    for rock in rockz:
+        rock_screen_x=int(rock.x-cam_x)
+        rock_screen_y=int(rock.y-cam_y)
+        pygame.draw.circle(screen,(100,100,100),(rock_screen_x,rock_screen_y),rock.radius)
+
     player_sprite=pygame.Surface((60,30),pygame.SRCALPHA)
 
     pygame.draw.rect(player_sprite,(255,100,100),(0,0,60,30),border_radius=8)
     rotated_player=pygame.transform.rotate(player_sprite,player_angle)
 
-    player_rect = rotated_player.get_rect(center=(int(player_x + 20), int(player_y + 20)))
+    player_rect = rotated_player.get_rect(center=(int(player_x-cam_x + 20), int(player_y-cam_y + 20)))
     screen.blit(rotated_player,player_rect)
     pygame.display.update()
 
 #13.GAMELOOP
-clock=pygame.time.Clock()
+
 pygame.init()
+clock=pygame.time.Clock()
 print("we did it boyz")
 running=True
-screen = pygame.display.set_mode((1800,1000))
+screen = pygame.display.set_mode((screen_length,screen_height))
+generate_rocks()
 
 while running:#this is the game loop everything must happen inside it :)
     #region Event handlin
@@ -148,13 +207,15 @@ while running:#this is the game loop everything must happen inside it :)
         if event.type == pygame.QUIT:
             running = False
     #endregion
-
+    
     #region player input
     move_player()
     #endregion
-    
+    camera()
     #region drawing
     draw_game()
     #endregion
     clock.tick(60)
 #14.CLEANUP
+
+
