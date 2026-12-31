@@ -1,15 +1,11 @@
-import pygame
+
 #region testing phase
-pygame.init()
-print("we did it boyz")
-running=True
-screen = pygame.display.set_mode((1800,1000))
 
     
 
 #1. IMPORTS
-
-
+import pygame
+import math
 #2. GAME INITIALISATION
 
 
@@ -37,10 +33,13 @@ player_y=300
 player_speed=0.5
 player_velocity_x=0.0
 player_velocity_y=0.0
-player_acceleration=0.005
-player_drag=0.992
-player_max_speed=2.5
-
+player_acceleration=0.003
+player_drag=0.9963
+player_max_speed=3
+player_angle=90
+player_target_angle=90
+player_turn_speed=0.08
+player_float_threshold=0.15
 #endregion
 
 #5. GROUPER VRIABLES
@@ -54,29 +53,57 @@ player_max_speed=2.5
 def move_player():
     global player_x,player_y
     global player_velocity_x,player_velocity_y
+    global player_angle,player_target_angle
 
     keys = pygame.key.get_pressed()
-
+    input_x=0
+    input_y=0
     if keys[pygame.K_w]:
         player_velocity_y -= player_acceleration
+        input_y -= 1
 
     if keys[pygame.K_s]:
         player_velocity_y += player_acceleration
+        input_y += 1
 
     if keys[pygame.K_a]:
         player_velocity_x -= player_acceleration
-
+        input_x -= 1
+        
     if keys[pygame.K_d]:
         player_velocity_x += player_acceleration
+        input_x += 1
+
+    input_length=math.hypot(input_x,input_y)
+    if input_length>0:
+        input_x /= input_length
+        input_y /= input_length
+
+    if input_x != 0 or input_y != 0:
+        player_target_angle = math.degrees(math.atan2(-input_y,input_x))%360
     #water resistance
     player_velocity_x *= player_drag
     player_velocity_y *= player_drag
+    #max total speed
+    total_speed=math.hypot(player_velocity_x,player_velocity_y)
+
+    if total_speed>player_max_speed:
+        player_velocity_x=(player_velocity_x/total_speed)*player_max_speed
+        player_velocity_y=(player_velocity_y/total_speed)*player_max_speed
     #max speed limit
     player_velocity_x = max(-player_max_speed,min(player_max_speed,player_velocity_x))
     player_velocity_y = max(-player_max_speed,min(player_max_speed,player_velocity_y))
     #update player pos
     player_x += player_velocity_x
     player_y += player_velocity_y
+    #return to floating
+    if input_length==0:
+        if math.hypot(player_velocity_x,player_velocity_y)<player_float_threshold:
+            player_target_angle=90
+
+    #smooothhh rotations
+    angle_difference=(player_target_angle-player_angle+180)%360 -180
+    player_angle += angle_difference*player_turn_speed
 #8. GROUPER FUNCTIONS
 
 
@@ -92,11 +119,21 @@ def move_player():
 #12.DRAWING AND RENDERING
 def draw_game():
     screen.fill((20,80,120))
+    player_sprite=pygame.Surface((60,30),pygame.SRCALPHA)
 
-    pygame.draw.rect(screen,(255,100,100),(player_x,player_y,40,40))
+    pygame.draw.rect(player_sprite,(255,100,100),(0,0,60,30),border_radius=8)
+    rotated_player=pygame.transform.rotate(player_sprite,player_angle)
+
+    player_rect = rotated_player.get_rect(center=(int(player_x + 20), int(player_y + 20)))
+    screen.blit(rotated_player,player_rect)
     pygame.display.update()
 
 #13.GAMELOOP
+pygame.init()
+print("we did it boyz")
+running=True
+screen = pygame.display.set_mode((1800,1000))
+
 while running:#this is the game loop everything must happen inside it :)
     #region Event handlin
     for event in pygame.event.get():
